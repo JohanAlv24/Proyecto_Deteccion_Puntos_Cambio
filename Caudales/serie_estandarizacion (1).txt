@@ -1,0 +1,55 @@
+# normalization normalices the serie with the mean and standard deviation
+# mt: number of months in the test dataset
+def normalization(y,mt):
+  means=np.zeros(12)
+  deviations=np.zeros(12)
+  for i in range(12):
+    means[i]=np.mean(y[np.arange(i,np.size(y,0)-mt,12)])
+    deviations[i]=np.std(y[np.arange(i,np.size(y,0)-mt,12)],ddof=1)
+
+  X=np.zeros(np.size(y,0))
+  m=0
+  for i in range(np.size(y,0)):
+    X[i]=(y[i]-means[m])/deviations[m]
+    if m==11:
+      m=0
+    else:
+      m=m+1
+
+  return X, means, deviations
+  
+  
+Caudal  = pd.read_excel('/content/drive/MyDrive/Colab Notebooks/Thesis/Caudal ENSO.xlsx','Caudal').set_index('Fecha')
+fc      = pd.read_excel('/content/drive/MyDrive/Colab Notebooks/Thesis/Caudal ENSO.xlsx','Parametros').set_index('Ítem')
+ONI     = pd.read_excel('/content/drive/MyDrive/Colab Notebooks/Thesis/Caudal ENSO.xlsx','ONI').set_index('Fecha').ONI.values.reshape((-1,1))
+oni     = pd.read_excel('/content/drive/MyDrive/Colab Notebooks/Thesis/Caudal ENSO.xlsx','ONI').set_index('Fecha').CLIMA.values.reshape((-1,1))
+
+Energia = Caudal.values*fc.values[0,:]*24/1000                    #Energía en GWh-día
+
+Caudalmed = Caudal[Caudal.index.year>=1982]
+med = np.zeros([12,np.shape(Caudal)[1]])
+for i in np.arange(1,13):
+  med[i-1,:] = np.mean(Caudalmed[Caudalmed.index.month==i],axis=0).values  
+del i
+med = med*fc.values[0,:]*24/1000                            #Energía media en GWh-día
+
+SIN = np.zeros([np.shape(Energia)[0],1])
+m = 0
+for i in range(len(Energia)):
+  SIN[i]       = np.sum(Energia[i,np.isnan(Energia[i,:])==0])/np.sum(med[m,np.isnan(Energia[i,:])==0])
+  if m == 11:
+    m = 0
+  else:
+    m = m+1
+del i, m
+del Caudal, Energia, fc
+
+ESIN = np.zeros([len(SIN),1])
+m = 0
+for i in range(len(SIN)):
+  ESIN[i,:] = np.sum(med[m,:]*SIN[i,0])
+  if m == 11:
+    m = 0
+  else:
+    m = m+1
+del i, m, med
